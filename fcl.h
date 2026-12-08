@@ -109,27 +109,44 @@ public:
     /**
      * \brief Reads an item.
      *
-     * \tparam t_item    Item type
-     * \return           Read item
+     * \tparam Item    Item type
+     * \return         Read item
      */
-    template <typename t_item>
-    t_item read_item()
+    template <typename Item>
+    Item read_item()
     {
-        t_item item{};
-        read_item<t_item>(item);
+        Item item{};
+        read_item<Item>(item);
+        return item;
+    }
+
+    /**
+     * \brief Reads a string item.
+     *
+     * \tparam Item    Must be pfc::string8
+     * \param size     Number of bytes to read
+     * \return         Read item
+     */
+    template <typename Item>
+    requires std::same_as<Item, pfc::string8>
+    Item read_item(size_t size)
+    {
+        Item item;
+        read_item(item, size);
         return item;
     }
 
     /**
      * \brief Reads an integer or float.
      *
-     * \tparam t_item    Integral or floating-point type.
-     * \param p_out        Object that receives the read value.
+     * \tparam Item    Integral or floating-point type.
+     * \param p_out    Object that receives the read value.
      */
-    template <typename t_item, std::enable_if_t<std::is_arithmetic_v<t_item>>* = nullptr>
-    void read_item(t_item& p_out)
+    template <typename Item>
+    requires std::is_arithmetic_v<Item>
+    void read_item(Item& p_out)
     {
-        p_out = read_raw_item<t_item>();
+        p_out = read_raw_item<Item>();
     }
 
     /**
@@ -152,13 +169,17 @@ public:
      * This allows a custom type to be made deserialisable by defining an fcl_read_item() function with
      * an appropriate signature.
      *
-     * \tparam t_item    Type of object to read
-     * \param p_out        Output object
+     * \tparam Item    Type of object to read
+     * \tparam Args    Types of additional arguments to pass to fcl_read_item()
+     * \param out      Output object
+     * \param args     Additional arguments to pass to fcl_read_item()
      */
-    template <typename t_item, decltype(fcl_read_item(std::declval<Reader&>(), std::declval<t_item&>()))* = nullptr>
-    void read_item(t_item& p_out)
+    template <typename Item, typename... Args>
+    requires requires(
+        Reader& reader, Item& item, Args&&... args) { fcl_read_item(reader, item, std::forward<Args>(args)...); }
+    void read_item(Item& out, Args&&... args)
     {
-        fcl_read_item(*this, p_out);
+        fcl_read_item(*this, out, std::forward<Args>(args)...);
     }
 
     /**
