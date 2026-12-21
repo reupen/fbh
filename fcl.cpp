@@ -33,15 +33,18 @@ void Writer::write_item(unsigned id, const LOGFONT& lfc)
 
 void Reader::read_item(pfc::string8& p_out, t_size size)
 {
+    ensure_remaining(size);
+
     pfc::array_t<char> temp;
     temp.set_size(size + 1);
     temp.fill(0);
 
-    if (size) {
+    if (size > 0) {
         const auto read = m_input->read(temp.get_ptr(), size, m_abort);
         if (read != size)
             throw exception_io_data_truncation();
     }
+
     p_out = temp.get_ptr();
     m_position += size;
 }
