@@ -159,8 +159,27 @@ public:
     {
         auto pread = m_input->read(p_out, size, m_abort);
         m_position += pread;
+
         if (pread != size)
             throw exception_io_data_truncation();
+    }
+
+    /**
+     * \brief Reads a sequence of bytes into a vector.
+     *
+     * \param size        Number of bytes to read
+     * \return            The bytes read
+     */
+    std::vector<uint8_t> read_bytes(size_t size)
+    {
+        ensure_remaining(size);
+
+        std::vector<uint8_t> data(size);
+
+        if (size > 0)
+            read(data.data(), data.size());
+
+        return data;
     }
 
     /**
@@ -228,6 +247,19 @@ public:
     t_size get_remaining() const { return m_position > m_size ? 0 : m_size - m_position; }
 
     /**
+     * \brief Throws if the specified number of items exceeds the number that can fit in the remaining bytes.
+     *
+     * \param num_items        Number of items to check
+     * \param item_size     Number of bytes per item
+     * \throw exception_io_data_truncation
+     */
+    void ensure_remaining(size_t num_items, size_t item_size = 1) const
+    {
+        if (item_size == 0 || num_items > get_remaining() / item_size)
+            throw exception_io_data_truncation();
+    }
+
+    /**
      * \brief Skips a specified number of bytes.
      *
      * \param delta            Number of bytes to skip
@@ -236,6 +268,7 @@ public:
     {
         auto read = static_cast<size_t>(m_input->skip(delta, m_abort));
         m_position += read;
+
         if (read != delta)
             throw exception_io_data_truncation();
     }
@@ -268,6 +301,8 @@ public:
         , m_input(p_reader.m_input)
         , m_abort(p_abort)
     {
+        p_reader.ensure_remaining(size);
+
         p_reader.m_position += size;
     }
 
